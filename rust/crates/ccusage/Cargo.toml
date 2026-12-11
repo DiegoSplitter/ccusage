@@ -23,6 +23,7 @@ ccusage-core.workspace = true
 ccusage-pricing-snapshots.workspace = true
 ccusage-telemetry.workspace = true
 jiff.workspace = true
+memchr.workspace = true
 ring.workspace = true
 rustls.workspace = true
 rustls-webpki.workspace = true

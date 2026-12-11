@@ -126,6 +126,7 @@ dependencies = [
  "ccusage-test-support",
  "insta",
  "jiff",
+ "memchr",
  "mimalloc",
  "ring",
  "rustls",

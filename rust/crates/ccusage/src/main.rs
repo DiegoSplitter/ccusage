@@ -1,5 +1,6 @@
 mod adapter;
 mod cli;
+mod dashboard;
 mod http;
 mod telemetry;
 
@@ -27,6 +28,15 @@ fn main() -> Result<ExitCode> {
     }
     install_embedded_snapshots();
     pricing::set_json_fetcher(http::fetch_json);
+    // Fork addition. It stays outside the shared parser so upstream merges stay clean.
+    let args: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    if args.first().is_some_and(|arg| arg == "dashboard") {
+        dashboard::run(&args[1..])?;
+        return Ok(ExitCode::SUCCESS);
+    }
     let command = match cli::parse() {
         Ok(Some(command)) => command,
         Ok(None) => return Ok(ExitCode::SUCCESS),

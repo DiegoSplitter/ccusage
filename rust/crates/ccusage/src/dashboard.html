@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumo do Claude Code</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #ffffff; --ink: #17171a; --ink-2: #55555c; --ink-3: #6f6f77;
+    --line: #e4e4e0; --track: #efefec; --main: #2a78d6; --advisor: #eb6834; --focus: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111112; --card: #191919; --ink: #f2f2f0; --ink-2: #b8b8b4; --ink-3: #96969a;
+      --line: #2c2c2e; --track: #242426; --main: #3987e5; --advisor: #d95926; --focus: #6aa8f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 32px 0 10px; }
+  button, input { font: inherit; color: inherit; }
+  button { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--ink-3); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  input { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 16px; }
+  #presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters .dates { display: flex; gap: 6px; align-items: center; margin-left: auto; color: var(--ink-2); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .summary { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .label { color: var(--ink-2); font-size: 13px; }
+  .big { font-size: 34px; font-weight: 650; letter-spacing: -0.02em; margin: 2px 0; }
+  .mid { font-size: 24px; font-weight: 600; margin: 6px 0 2px; }
+  .sub { color: var(--ink-3); font-size: 13px; }
+  .tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .tip { display: flex; flex-direction: column; gap: 6px; }
+  .tip .mid { margin: 0; }
+  .tip strong { font-size: 15px; }
+  .tip p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .tip button { align-self: flex-start; margin-top: auto; font-size: 13px; }
+  code { background: var(--track); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .chart { position: relative; display: flex; gap: 8px; }
+  .axis { display: flex; flex-direction: column; justify-content: space-between; height: 180px; color: var(--ink-3); font-size: 12px; text-align: right; min-width: 52px; }
+  .axis span { line-height: 0; }
+  .plot { flex: 1; min-width: 0; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--line);
+          background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
+  .day { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
+  .day:hover { background: var(--track); }
+  .day i { display: block; width: 100%; max-width: 44px; }
+  .day i:first-of-type { border-radius: 4px 4px 0 0; }
+  .xlabels { display: flex; gap: 2px; margin-top: 6px; color: var(--ink-3); font-size: 12px; }
+  .xlabels span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+  #tooltip { position: fixed; pointer-events: none; background: var(--ink); color: var(--card); padding: 8px 10px; border-radius: 8px; font-size: 13px; white-space: pre-line; display: none; z-index: 5; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tools input { flex: 1; min-width: 200px; }
+  .list { padding: 0; overflow: hidden; }
+  .row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 100px 90px; gap: 14px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 0; border-top: 1px solid var(--line); padding: 11px 18px; background: none; }
+  .list > :first-child { border-top: 0; }
+  button.row:hover { background: var(--track); }
+  .head { color: var(--ink-3); font-size: 12px; padding-top: 10px; padding-bottom: 8px; }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+  .meta { color: var(--ink-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stack { display: flex; gap: 2px; height: 10px; }
+  .stack i { display: block; height: 100%; border-radius: 2px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .detail { border-top: 1px solid var(--line); padding: 12px 18px 16px; background: var(--track); font-size: 14px; }
+  .detail table { border-collapse: collapse; width: 100%; max-width: 640px; margin-bottom: 10px; }
+  .detail td, .detail th { padding: 4px 12px 4px 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .detail td:first-child, .detail th:first-child { text-align: left; }
+  .detail th { color: var(--ink-3); font-weight: 500; font-size: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 1fr 100px; gap: 12px; align-items: center; padding: 5px 0; }
+  footer { margin-top: 32px; color: var(--ink-3); font-size: 13px; }
+  .warn { margin-top: 12px; border-left: 0; }
+  .empty { padding: 20px 18px; color: var(--ink-2); }
+  @media (max-width: 720px) {
+    .summary, .two { grid-template-columns: 1fr; }
+    .filters .dates { margin-left: 0; width: 100%; }
+    .dates input { flex: 1; min-width: 0; width: 0; }
+    .row { grid-template-columns: minmax(0, 1fr) 96px; }
+    .row > .stack-cell, .row > .ctx { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Consumo do Claude Code</h1>
+    <button id="reload">Atualizar dados</button>
+  </header>
+  <div class="filters">
+    <span id="presets"></span>
+    <span class="dates">
+      <label for="from">De</label><input type="date" id="from">
+      <label for="to">até</label><input type="date" id="to">
+    </span>
+  </div>
+  <div id="content" aria-live="polite"><p class="empty">Carregando…</p></div>
+  <footer>Valores a preço de API da Anthropic. Não são a cobrança da sua assinatura. A parte do limite semanal é uma estimativa medida em 10/12/2026; o número oficial está em Configurações → Uso. Só Claude Code, nos computadores listados. Cada dia vai das 20h às 20h e leva a data em que termina.</footer>
+</main>
+<div id="tooltip" role="status"></div>
+<script id="snapshot" type="application/json">null</script>
+<script>
+"use strict";
+const LONG_CONTEXT = 200000;
+// Ultra weekly limit in API dollars. Measured on 2026-12-10: two computers spent US$ 1,265, 43% of the week.
+// Anthropic publishes no number, so measure again when the plan changes.
+const WEEK_LIMIT = 2940;
+const WEEK_TOKENS = "6,7 bi";
+// The limit resets every Tuesday at 20:00 in Brasília. Same anchor as WEEK_RESET_MS.
+const WEEK_RESET = Date.UTC(2026, 11, 8, 23);
+const WEEK_MS = 7 * 864e5;
+const when = ms => new Date(ms).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(".", "");
+const ofWeek = cost => { const p = cost / WEEK_LIMIT * 100; return p > 0 && p < 1 ? "<1%" : Math.round(p) + "%"; };
+const tokens = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace(".", ",") + " bi" : thousands(n);
+const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" });
+const money0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const pct = (part, whole) => whole > 0 ? Math.round(part / whole * 100) + "%" : "0%";
+const thousands = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " mi" : Math.round(n / 1000) + " mil";
+const sum = (list, f) => list.reduce((total, item) => total + f(item), 0);
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5) + 1;
+const short = s => s.slice(8, 10) + "/" + s.slice(5, 7);
+const weekday = s => parseDay(s).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+
+// A day runs from 20:00 to 20:00 in Brasília, the same rule as limit_day in the server.
+const today = new Date(Date.now() + 36e5).toISOString().slice(0, 10);
+// Every week starts at the Tuesday 20:00 cut, so on the 20h calendar it runs Wednesday to Tuesday.
+const firstDay = new Date(WEEK_RESET + 36e5).toISOString().slice(0, 10);
+const weekOf = day => {
+  const offset = Math.round((parseDay(day) - parseDay(firstDay)) / 864e5);
+  return addDays(day, -(((offset % 7) + 7) % 7));
+};
+const thisWeek = weekOf(today);
+const PRESETS = [
+  ["Semana atual", () => [thisWeek, today]],
+  ["Semana passada", () => [addDays(thisWeek, -7), addDays(thisWeek, -1)]],
+  ["Hoje", () => [today, today]],
+  ["Ontem", () => [addDays(today, -1), addDays(today, -1)]],
+  ["4 semanas", () => [addDays(thisWeek, -21), today]],
+  ["Tudo", () => [data && data.rows.length ? data.rows.reduce((a, r) => r.date < a ? r.date : a, today) : today, today]],
+];
+
+let data = null;
+const params = new URLSearchParams(location.search);
+const validDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+const state = {
+  from: validDay(params.get("de")) ? params.get("de") : thisWeek,
+  to: validDay(params.get("ate")) ? params.get("ate") : today,
+  focus: "cost", query: "", open: null, limit: 12,
+};
+
+// Titles and project names are free text from the logs, so they only ever reach textContent.
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (key === "text") node.textContent = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "style") node.style.cssText = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+function modelName(id) {
+  const m = id.match(/(fable|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?/i);
+  return m ? m[1][0].toUpperCase() + m[1].slice(1) + " " + m[2] + (m[3] ? "." + m[3] : "") : id;
+}
+
+function summarize(rows) {
+  const bySession = new Map();
+  for (const row of rows) {
+    let s = bySession.get(row.session);
+    if (!s) {
+      s = { ...data.sessions[row.session], index: row.session, cost: 0, advisor: 0, calls: 0, replies: 0, context: 0, tokens: 0, last: 0, rows: [] };
+      bySession.set(row.session, s);
+    }
+    s.cost += row.cost;
+    s.tokens += row.context + row.output;
+    s.last = Math.max(s.last, row.last);
+    s.rows.push(row);
+    if (row.advisor) { s.advisor += row.cost; s.calls += row.replies; }
+    else { s.replies += row.replies; s.context += row.context; }
+  }
+  const sessions = [...bySession.values()];
+  for (const s of sessions) {
+    s.avgContext = s.replies ? s.context / s.replies : 0;
+    s.expensive = sum(s.rows.filter(r => !r.advisor && /fable|opus/i.test(r.model)), r => r.cost);
+  }
+  return {
+    sessions,
+    total: sum(rows, r => r.cost),
+    advisor: sum(sessions, s => s.advisor),
+    calls: sum(sessions, s => s.calls),
+    unpriced: sum(rows, r => r.unpriced),
+  };
+}
+
+const inRange = (from, to) => data.rows.filter(r => r.date >= from && r.date <= to);
+
+function setPeriod(from, to) {
+  if (from > to) [from, to] = [to, from];
+  Object.assign(state, { from, to, open: null, limit: 12 });
+  history.replaceState(null, "", "?de=" + from + "&ate=" + to);
+  render();
+}
+
+function summaryCards(now) {
+  const length = daysBetween(state.from, state.to);
+  // A range that opens a week compares with the same days of the week before.
+  const alignedToWeek = state.from === weekOf(state.from) && length <= 7;
+  const prevFrom = addDays(state.from, alignedToWeek ? -7 : -length);
+  const prevTo = addDays(prevFrom, length - 1);
+  const before = sum(inRange(prevFrom, prevTo), r => r.cost);
+  let compare = "Sem gasto no período anterior para comparar";
+  if (before > 0) {
+    const change = (now.total - before) / before * 100;
+    compare = (change >= 0 ? "▲ " : "▼ ") + Math.abs(Math.round(change)) + "% em relação a " +
+      (length === 1 ? short(prevFrom) : short(prevFrom) + "–" + short(prevTo)) + " (" + money.format(before) + ")";
+  }
+  const top = [...now.sessions].sort((a, b) => b.cost - a.cost).slice(0, 3);
+  const period = length === 1 ? short(state.from) : short(state.from) + " a " + short(state.to) + " · " + length + " dias";
+  const card = (label, value, sub, cls) => el("div", { class: "card" },
+    el("div", { class: "label", text: label }),
+    el("div", { class: cls || "mid", text: value }),
+    el("div", { class: "sub", text: sub }));
+  return el("section", { class: "summary" },
+    card("Gasto de " + period, money.format(now.total), compare, "big"),
+    card("No seu plano Ultra (estimativa)", ofWeek(now.total) + " de uma semana", tokens(sum(now.sessions, s => s.tokens)) + " tokens no período · uma semana cheia é cerca de " + WEEK_TOKENS),
+    card("3 sessões mais caras", pct(sum(top, s => s.cost), now.total) + " do gasto", plural(now.sessions.length, "sessão", "sessões") + " no período"));
+}
+
+const machineOf = s => s.machine || "PC principal";
+const nameOf = s => s.title || "Sem título (" + s.id.slice(0, 8) + ")";
+const leaders = (sessions, value) => [...sessions].sort((a, b) => value(b) - value(a)).slice(0, 2)
+  .filter(s => value(s) > 0).map(s => "“" + nameOf(s) + "” (" + money0.format(value(s)) + ")").join(" e ");
+
+// Always the running limit week, whatever period is selected.
+function weekCard() {
+  const clock = Date.now();
+  const week = Math.floor((clock - WEEK_RESET) / WEEK_MS);
+  const start = WEEK_RESET + week * WEEK_MS;
+  const end = start + WEEK_MS;
+  const used = sum(data.rows.filter(r => r.week === week), r => r.cost);
+  const share = used / WEEK_LIMIT;
+  const runsOut = share > 0 ? start + (clock - start) / share : Infinity;
+  const forecast = share >= 1 ? "O limite estimado já foi atingido."
+    : runsOut < end ? "No ritmo atual, acaba " + when(runsOut) + "."
+    : "No ritmo atual, dura até o corte.";
+  return el("section", { class: "card", style: "margin-top:16px" },
+    el("div", { class: "label", text: "Semana do limite (estimativa) · zera " + when(end) }),
+    el("div", { class: "mid", text: ofWeek(used) + " usado · " + money0.format(used) + " de " + money0.format(WEEK_LIMIT) }),
+    el("div", { class: "stack", style: "background:var(--track);border-radius:4px;margin:8px 0" },
+      el("i", { style: "width:" + Math.min(share * 100, 100) + "%;background:var(--main)" })),
+    el("div", { class: "sub", text: forecast }));
+}
+
+function tips(now) {
+  const found = [];
+  if (now.total > 0 && now.advisor / now.total >= 0.1) {
+    found.push({
+      amount: now.advisor, focus: "advisor",
+      title: "gastos pelo advisor",
+      who: leaders(now.sessions, s => s.advisor),
+      body: [pct(now.advisor, now.total) + " do total, em " + plural(now.calls, "consulta", "consultas") + " (" + money.format(now.advisor / Math.max(now.calls, 1)) + " cada). Cada consulta relê a conversa inteira. Em tarefa de rotina, desligue em ", el("code", { text: "/advisor" }), "."],
+    });
+  }
+  const long = now.sessions.filter(s => s.avgContext > LONG_CONTEXT);
+  const longCost = sum(long, s => s.cost - s.advisor);
+  if (now.total > 0 && longCost / now.total >= 0.15) {
+    found.push({
+      amount: longCost, focus: "context",
+      title: "em conversas muito longas",
+      who: leaders(long, s => s.cost - s.advisor),
+      body: [plural(long.length, "sessão relê", "sessões releem") + " mais de 200 mil tokens a cada resposta. Entre uma tarefa e outra, use ", el("code", { text: "/clear" }), " ou abra uma sessão nova."],
+    });
+  }
+  const expensive = sum(now.sessions, s => s.expensive);
+  if (now.total > 0 && expensive / now.total >= 0.15) {
+    found.push({
+      amount: expensive, focus: "expensive",
+      title: "em respostas de Fable ou Opus",
+      who: leaders(now.sessions, s => s.expensive),
+      body: [pct(expensive, now.total) + " do total, sem contar o advisor. Para executar o que já está decidido, troque com ", el("code", { text: "/model sonnet" }), "."],
+    });
+  }
+  if (!found.length) return null;
+  found.sort((a, b) => b.amount - a.amount);
+  return el("section", {},
+    el("h2", { text: "Onde dá para economizar" }),
+    el("div", { class: "tips" }, ...found.map(t => el("div", { class: "card tip" },
+      el("div", { class: "mid", text: money.format(t.amount) }),
+      el("strong", { text: t.title }),
+      el("p", {}, ...t.body),
+      el("p", { class: "sub", text: "Pesam mais: " + t.who }),
+      el("button", { text: "Ver quais sessões", onclick: () => {
+        Object.assign(state, { focus: t.focus, open: null, limit: 12, query: "" });
+        render();
+        document.getElementById("sessions").scrollIntoView({ behavior: "smooth" });
+      } })))),
+    el("p", { class: "sub", text: "Os valores se sobrepõem: não some os cartões. Eles mostram onde olhar, não quanto você economizaria." }));
+}
+
+const legend = () => el("div", { class: "legend" },
+  el("span", {}, el("i", { class: "key", style: "background:var(--main)" }), "Conversa"),
+  el("span", {}, el("i", { class: "key", style: "background:var(--advisor)" }), "Advisor"));
+
+function niceMax(value) {
+  const step = Math.pow(10, Math.floor(Math.log10(value || 1)));
+  return [1, 2, 4, 6, 8, 10].map(n => n * step).find(n => n >= value) || value;
+}
+
+function dailyChart() {
+  // One selected day still shows its week, so the bar has something to compare with.
+  const single = state.from === state.to;
+  const from = single ? weekOf(state.to) : state.from;
+  const weekEnd = addDays(from, 6);
+  const to = single ? (weekEnd < today ? weekEnd : today) : state.to;
+  const days = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) days.push({ day, main: 0, advisor: 0 });
+  const index = new Map(days.map(d => [d.day, d]));
+  for (const row of inRange(from, to)) index.get(row.date)[row.advisor ? "advisor" : "main"] += row.cost;
+  const max = niceMax(Math.max(...days.map(d => d.main + d.advisor)));
+  const tooltip = document.getElementById("tooltip");
+  const every = Math.ceil(days.length / 10);
+  const bars = days.map(d => {
+    const label = weekday(d.day) + " " + short(d.day) + ": " + money.format(d.main + d.advisor) +
+      "\nConversa " + money.format(d.main) + "\nAdvisor " + money.format(d.advisor);
+    const part = (value, color) => value > 0 ? el("i", { style: "height:" + (value / max * 100) + "%;background:var(" + color + ")" + (single && d.day !== state.to ? ";opacity:.35" : "") }) : null;
+    return el("button", {
+      class: "day", "aria-label": label,
+      onclick: () => { tooltip.style.display = "none"; setPeriod(d.day, d.day); },
+      onmousemove: e => { tooltip.textContent = label; tooltip.style.display = "block"; tooltip.style.left = Math.min(e.clientX + 12, innerWidth - 190) + "px"; tooltip.style.top = (e.clientY - 70) + "px"; },
+      onmouseleave: () => { tooltip.style.display = "none"; },
+    }, part(d.advisor, "--advisor"), part(d.main, "--main"));
+  });
+  return el("section", {},
+    el("h2", { text: "Gasto por dia" }),
+    el("div", { class: "card" }, legend(),
+      el("div", { class: "chart" },
+        el("div", { class: "axis" }, el("span", { text: money0.format(max) }), el("span", { text: money0.format(max / 2) }), el("span", { text: money0.format(0) })),
+        el("div", { class: "plot" },
+          el("div", { class: "bars" }, ...bars),
+          el("div", { class: "xlabels" }, ...days.map((d, i) => el("span", { text: (days.length - 1 - i) % every === 0 ? short(d.day) : "" }))))),
+      el("div", { class: "sub", style: "margin-top:8px", text: "Clique num dia para ver só ele." })));
+}
+
+const FOCUS = {
+  cost: { label: "Mais caras", value: s => s.cost, head: "Custo" },
+  advisor: { label: "Mais advisor", value: s => s.advisor, head: "Advisor" },
+  context: { label: "Conversas longas", value: s => s.avgContext > LONG_CONTEXT ? s.cost - s.advisor : 0, head: "Custo sem advisor" },
+  expensive: { label: "Fable e Opus", value: s => s.expensive, head: "Fable + Opus" },
+  recent: { label: "Recentes", value: s => s.last, head: "Custo" },
+};
+
+function detail(s) {
+  const table = (head, lines) => el("table", {},
+    el("tr", {}, ...head.map(h => el("th", { text: h }))),
+    ...lines.map(line => el("tr", {}, ...line.map(c => el("td", { text: c })))));
+  const group = key => {
+    const map = new Map();
+    for (const r of s.rows) {
+      const k = key(r);
+      const g = map.get(k) || { cost: 0, replies: 0, output: 0 };
+      g.cost += r.cost; g.replies += r.replies; g.output += r.output;
+      map.set(k, g);
+    }
+    return [...map];
+  };
+  const command = "claude --resume " + s.id;
+  return el("div", { class: "detail" },
+    table(["Modelo", "Respostas", "Texto gerado", "Custo"], group(r => modelName(r.model) + (r.advisor ? " (advisor)" : ""))
+      .sort((a, b) => b[1].cost - a[1].cost)
+      .map(([k, g]) => [k, g.replies.toLocaleString("pt-BR"), thousands(g.output) + " tokens", money.format(g.cost)])),
+    table(["Dia", "Respostas", "Custo"], group(r => r.date).sort((a, b) => a[0] < b[0] ? -1 : 1)
+      .map(([k, g]) => [weekday(k) + " " + short(k), g.replies.toLocaleString("pt-BR"), money.format(g.cost)])),
+    el("button", { text: "Copiar comando para retomar", onclick: e => {
+      const button = e.currentTarget;
+      navigator.clipboard.writeText(command).then(() => { button.textContent = "Copiado"; }, () => { button.textContent = command; });
+    } }));
+}
+
+function sessionList(now) {
+  const focus = FOCUS[state.focus];
+  const box = el("div", { class: "card list" });
+  const fill = () => {
+    const query = state.query.trim().toLowerCase();
+    const list = now.sessions
+      .filter(s => (state.focus === "cost" || state.focus === "recent" || focus.value(s) > 0))
+      .filter(s => !query || ((s.title || "") + " " + s.project + " " + machineOf(s) + " " + s.id).toLowerCase().includes(query))
+      .sort((a, b) => focus.value(b) - focus.value(a));
+    const shownValue = s => state.focus === "recent" ? s.cost : focus.value(s);
+    const max = Math.max(...now.sessions.map(s => s.cost), 0.01);
+    box.replaceChildren(el("div", { class: "row head" },
+      el("span", { text: "Sessão" }), el("span", { class: "stack-cell", text: "Conversa e advisor" }),
+      el("span", { class: "num", text: focus.head }), el("span", { class: "num ctx", text: "Contexto médio" })));
+    if (!list.length) box.append(el("div", { class: "empty", text: "Nenhuma sessão com esse filtro no período." }));
+    for (const s of list.slice(0, state.limit)) {
+      const open = state.open === s.index;
+      const segment = (value, color) => value > 0 ? el("i", { style: "width:" + (value / max * 100) + "%;background:var(" + color + ")" }) : null;
+      box.append(el("button", { class: "row", "aria-expanded": String(open), onclick: () => { state.open = open ? null : s.index; fill(); } },
+        el("span", { style: "min-width:0;display:block" },
+          el("div", { class: "name", text: (open ? "▾ " : "▸ ") + nameOf(s) }),
+          el("div", { class: "meta", text: (s.machine ? s.machine + " · " : "") + s.project + " · " + tokens(s.tokens) + " tokens · última atividade " + new Date(s.last).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) })),
+        el("span", { class: "stack stack-cell", title: "Conversa " + money.format(s.cost - s.advisor) + " · Advisor " + money.format(s.advisor) },
+          segment(s.cost - s.advisor, "--main"), segment(s.advisor, "--advisor")),
+        el("span", { class: "num" }, el("div", { text: money.format(shownValue(s)) }), el("div", { class: "meta", text: ofWeek(shownValue(s)) + " da semana" })),
+        el("span", { class: "num ctx", text: s.avgContext ? thousands(s.avgContext) : "—" })));
+      if (open) box.append(detail(s));
+    }
+    if (list.length > state.limit) {
+      box.append(el("button", { class: "row", text: "Mostrar mais " + (list.length - state.limit), onclick: () => { state.limit = Infinity; fill(); } }));
+    }
+  };
+  fill();
+  return el("section", { id: "sessions" },
+    el("h2", { text: "Sessões" }),
+    el("div", { class: "tools" },
+      ...Object.entries(FOCUS).map(([key, f]) => el("button", { text: f.label, "aria-pressed": String(state.focus === key), onclick: () => { Object.assign(state, { focus: key, open: null, limit: 12 }); render(); } })),
+      el("input", { type: "search", placeholder: "Buscar por nome ou projeto", "aria-label": "Buscar sessão", value: state.query, oninput: e => { state.query = e.target.value; fill(); } })),
+    box);
+}
+
+function breakdown(title, entries, total) {
+  const sorted = [...entries].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = sorted.length ? sorted[0][1] : 1;
+  return el("div", {}, el("h2", { text: title }), el("div", { class: "card" },
+    ...sorted.map(([name, cost]) => el("div", { class: "bar-row" },
+      el("span", { class: "name", text: name, title: name }),
+      el("span", { class: "stack" }, el("i", { style: "width:" + (cost / max * 100) + "%;background:var(--ink-3)" })),
+      el("span", { class: "num", title: pct(cost, total) + " do total", text: money.format(cost) })))));
+}
+
+// A computer that is off stops sending, so each one shows how fresh its data is.
+function machines(now) {
+  const newest = new Map();
+  for (const r of data.rows) {
+    const name = machineOf(data.sessions[r.session]);
+    newest.set(name, Math.max(newest.get(name) || 0, r.last));
+  }
+  if (newest.size < 2) return null;
+  const costs = new Map();
+  for (const s of now.sessions) costs.set(machineOf(s), (costs.get(machineOf(s)) || 0) + s.cost);
+  const seen = [...newest].map(([name, last]) => name + ": último uso recebido em " + new Date(last).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })).join(" · ");
+  return el("section", { class: "two" }, el("div", {}, breakdown("Por computador", costs, now.total), el("p", { class: "sub", text: seen })));
+}
+
+function render() {
+  document.getElementById("from").value = state.from;
+  document.getElementById("to").value = state.to;
+  document.getElementById("presets").replaceChildren(...PRESETS.map(([label, range]) => {
+    const [from, to] = range();
+    return el("button", { text: label, "aria-pressed": String(from === state.from && to === state.to), onclick: () => setPeriod(from, to) });
+  }));
+  const content = document.getElementById("content");
+  const rows = inRange(state.from, state.to);
+  if (!rows.length) {
+    content.replaceChildren(el("p", { class: "card empty", style: "margin-top:16px", text: "Nenhum uso nesse período. Escolha outras datas acima." }), dailyChart());
+    return;
+  }
+  const now = summarize(rows);
+  const projects = new Map(), models = new Map();
+  for (const s of now.sessions) projects.set(s.project, (projects.get(s.project) || 0) + s.cost);
+  for (const r of rows) {
+    const name = modelName(r.model) + (r.advisor ? " (advisor)" : "");
+    models.set(name, (models.get(name) || 0) + r.cost);
+  }
+  content.replaceChildren(...[
+    weekCard(),
+    summaryCards(now),
+    now.unpriced ? el("div", { class: "card warn", text: "Atenção: " + plural(now.unpriced, "resposta usa um modelo sem preço conhecido", "respostas usam modelos sem preço conhecido") + ". O total está abaixo do real." }) : null,
+    tips(now),
+    dailyChart(),
+    sessionList(now),
+    el("section", { class: "two" }, breakdown("Por projeto", projects, now.total), breakdown("Por modelo", models, now.total)),
+    machines(now),
+  ].filter(Boolean));
+}
+
+async function load(reload) {
+  const button = document.getElementById("reload");
+  button.disabled = true;
+  button.textContent = "Lendo os logs…";
+  try {
+    const response = await fetch("/api/data" + (reload ? "?reload=1" : ""));
+    if (!response.ok) throw new Error(await response.text());
+    data = await response.json();
+    state.open = null;
+    render();
+  } catch (error) {
+    document.getElementById("content").replaceChildren(el("p", { class: "card empty", text: "Não consegui ler os dados. Veja se o ccusage dashboard ainda está rodando. (" + error.message + ")" }));
+  } finally {
+    button.disabled = false;
+    button.textContent = "Atualizar dados";
+  }
+}
+
+document.getElementById("from").addEventListener("change", e => e.target.value && setPeriod(e.target.value, state.to));
+document.getElementById("to").addEventListener("change", e => e.target.value && setPeriod(state.from, e.target.value));
+document.getElementById("reload").addEventListener("click", () => load(true));
+const snapshot = JSON.parse(document.getElementById("snapshot").textContent);
+if (snapshot) {
+  // A published copy has no server behind it: show how old the data is instead.
+  data = snapshot;
+  const newest = Math.max(0, ...data.rows.map(r => r.last));
+  document.getElementById("reload").replaceWith(el("span", { class: "sub", text: "Dados até " + new Date(newest).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }));
+  render();
+} else {
+  load(false);
+}
+</script>
+</body>
+</html>
